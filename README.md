@@ -1,42 +1,33 @@
-# [Project Title]
+# Book Explorer - Final Project (Part I)
 
-A brief one- or two-sentence description of what this program does.
+A Python Command-Line Interface (CLI) tool that queries the public Open Library API to search for books by author, title, or subject and filter them by publication decade.
 
-## API
+## API Used
+- **Open Library Search API:** `https://openlibrary.org` + `/search.json` (No API key required).
 
-This project uses the [API Name](https://api-url-here.com) API.
-
-## Installation
-
-1. Clone this repository:
-   ```bash
-   git clone https://github.com/your-username/python-intro-final-project.git
-   cd python-intro-final-project
-   ```
-
+## Installation & Setup
+1. Clone this repository and navigate into the project folder.
 2. Create and activate a virtual environment:
    ```bash
-   python -m venv .venv
-   source .venv/bin/activate      # macOS/Linux
-   # .venv\Scripts\activate       # Windows
+   python -m venv venv
+   source venv/bin/activate  # On Windows: venv\Scripts\activate
    ```
-
-3. Install dependencies:
+3. Install the required dependencies:
    ```bash
    pip install -r requirements.txt
    ```
+4. Run the main application:
+   ```bash
+   python main.py
+   ```
 
-## Usage
-
+## Running Tests
+To run the unit tests with `pytest` (without making live API calls):
 ```bash
-python main.py
+pytest
 ```
 
-Describe what happens when the program runs — what prompt(s) appear and what the user can do.
-
-## CLI Interactions
-
-Describe each interaction your CLI supports. For example:
-
-- **Filter by region** — enter a region name to see all matching records
-- **Look up by name** — enter a name to see details for one specific record
+## CLI Features
+- **Option 1:** Search books by author name.
+- **Option 2:** Search books by book title.
+- **Option 3:** Search books by subject and filter results by publication decade.
