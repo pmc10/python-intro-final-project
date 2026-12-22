@@ -1,3 +1,5 @@
+import csv
+from datetime import datetime
 import requests
 
 BASE_URL = "https://openlibrary.org" + "/search.json"
@@ -66,6 +68,82 @@ def filter_by_decade(books, decade_start):
     return filtered
 
 
+def clean_data(raw_records):
+    """
+    Limpia los registros crudos de la API de Open Library para exportarlos a CSV:
+    - Omite registros que no tienen un título válido.
+    - Combina múltiples autores en un texto separado por comas (o 'Unknown').
+    - Convierte el año de publicación a entero (usa 0 si falta o no es numérico).
+    - Normaliza el tema principal (usa 'General' si falta).
+    """
+    if not raw_records or not isinstance(raw_records, list):
+        return []
+
+    cleaned = []
+    for record in raw_records:
+        if not isinstance(record, dict):
+            continue
+
+        title = record.get("title")
+        if not title or not str(title).strip() or str(title).strip().upper() == "N/A":
+            continue
+
+        authors_raw = record.get("author_name")
+        if isinstance(authors_raw, list) and authors_raw:
+            valid_authors = [str(a).strip() for a in authors_raw if str(a).strip()]
+            author = ", ".join(valid_authors) if valid_authors else "Unknown"
+        elif isinstance(authors_raw, str) and authors_raw.strip():
+            author = authors_raw.strip()
+        else:
+            author = "Unknown"
+
+        try:
+            year_val = record.get("first_publish_year", 0)
+            first_publish_year = int(year_val) if year_val is not None else 0
+            if first_publish_year < 0:
+                first_publish_year = 0
+        except (ValueError, TypeError):
+            first_publish_year = 0
+
+        subjects_raw = record.get("subject")
+        if isinstance(subjects_raw, list) and subjects_raw and str(subjects_raw[0]).strip():
+            subject = str(subjects_raw[0]).strip()
+        elif isinstance(subjects_raw, str) and subjects_raw.strip():
+            subject = subjects_raw.strip()
+        else:
+            subject = "General"
+
+        cleaned.append({
+            "title": str(title).strip(),
+            "author": author,
+            "first_publish_year": first_publish_year,
+            "subject": subject,
+        })
+
+    return cleaned
+
+
+def export_to_csv(records, filename=None):
+    """Exporta una lista de diccionarios limpios a un archivo CSV usando csv.DictWriter."""
+    if not records:
+        print("\nNo hay registros válidos para exportar a CSV.")
+        return None
+
+    if filename is None:
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"books_export_{timestamp}.csv"
+
+    fieldnames = ["title", "author", "first_publish_year", "subject"]
+
+    with open(filename, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(records)
+
+    print(f"\n[Éxito] Se exportaron {len(records)} libros limpios al archivo: {filename}")
+    return filename
+
+
 def display_books(books):
     """Muestra los libros de forma ordenada en la terminal."""
     if not books:
@@ -84,7 +162,7 @@ def display_books(books):
 
 
 def main():
-    """Interfaz de línea de comandos (CLI) para buscar y filtrar libros."""
+    """Interfaz de línea de comandos (CLI) para buscar, filtrar y exportar libros."""
     print("=== Explorador de Libros - Open Library ===")
 
     while True:
@@ -92,9 +170,10 @@ def main():
         print("1. Buscar libros por autor (ej. Tolkien, Austen, Garcia Marquez)")
         print("2. Buscar libros por título (ej. Dune, Harry Potter)")
         print("3. Buscar por tema y filtrar por década (ej. fantasy, 1990)")
-        print("4. Salir")
+        print("4. Buscar libros y exportar resultados limpios a CSV")
+        print("5. Salir")
 
-        choice = input("Elige una opción (1-4): ").strip()
+        choice = input("Elige una opción (1-5): ").strip()
 
         if choice == "1":
             author = input("Escribe el nombre del autor: ").strip()
@@ -131,12 +210,25 @@ def main():
             display_books(filtered_books)
 
         elif choice == "4":
+            query = input("Escribe un autor o tema para exportar a CSV (ej. Tolkien): ").strip()
+            if not query:
+                print("Por favor, escribe un término de búsqueda válido.")
+                continue
+            raw_data = fetch_books("q", query)
+            cleaned_books = clean_data(raw_data)
+            display_books(cleaned_books)
+            export_to_csv(cleaned_books)
+
+        elif choice == "5":
             print("¡Hasta luego!")
             break
 
         else:
-            print("Opción inválida. Por favor escribe un número del 1 al 4.")
+            print("Opción inválida. Por favor escribe un número del 1 al 5.")
 
 
 if __name__ == "__main__":
     main()
+
+
+

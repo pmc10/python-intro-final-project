@@ -1,33 +1,8 @@
-# Book Explorer - Final Project (Part I)
+- **Option 4:** Search books and export cleaned records to a timestamped CSV file.
 
-A Python Command-Line Interface (CLI) tool that queries the public Open Library API to search for books by author, title, or subject and filter them by publication decade.
+## Data Cleaning Decisions
 
-## API Used
-- **Open Library Search API:** `https://openlibrary.org` + `/search.json` (No API key required).
+For the CSV export, I included only four structured fields (`title`, `author`, `first_publish_year`, and `subject`), leaving out nested metadata such as edition keys or cover IDs that are not useful in a flat spreadsheet. Records missing a valid `title` (or containing `"N/A"`) are skipped entirely because an untitled book cannot be meaningfully identified. When `author_name` is missing or empty, I fill a default value of `"Unknown"` rather than discarding the book, and I join multiple authors from the API list into a single comma-separated string. Finally, `first_publish_year` is coerced into an `int` (defaulting to `0` if missing, non-numeric, or negative) to guarantee consistent numeric data types across all exported rows.
 
-## Installation & Setup
-1. Clone this repository and navigate into the project folder.
-2. Create and activate a virtual environment:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
-3. Install the required dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-4. Run the main application:
-   ```bash
-   python main.py
-   ```
-
-## Running Tests
-To run the unit tests with `pytest` (without making live API calls):
-```bash
-pytest
-```
-
-## CLI Features
-- **Option 1:** Search books by author name.
-- **Option 2:** Search books by book title.
-- **Option 3:** Search books by subject and filter results by publication decade.
+## Demo Video
+https://youtu.be/F80WjPVuNdw

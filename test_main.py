@@ -1,4 +1,4 @@
-from main import process_data, filter_by_decade
+from main import process_data, filter_by_decade, clean_data
 
 SAMPLE_OPEN_LIBRARY_DATA = [
     {
@@ -50,3 +50,65 @@ def test_filter_by_decade():
     nineties_books = filter_by_decade(processed, 1990)
     assert len(nineties_books) == 1
     assert nineties_books[0]["title"] == "Harry Potter and the Philosopher's Stone"
+
+
+# --- Pruebas de la Semana 11 (Opción B: Limpieza de Datos) ---
+
+
+def test_clean_data_skips_missing_or_invalid_titles():
+    """Verifica que se omitan libros sin título, vacíos o con marcador 'N/A'."""
+    records = [
+        {"title": "", "author_name": ["Author A"], "first_publish_year": 2000},
+        {"title": "   ", "author_name": ["Author B"], "first_publish_year": 2001},
+        {"title": "N/A", "author_name": ["Author C"], "first_publish_year": 2002},
+        {"author_name": ["Author D"], "first_publish_year": 2003},
+        {"title": "Valid Book", "author_name": ["Author E"], "first_publish_year": 2004},
+    ]
+    cleaned = clean_data(records)
+    assert len(cleaned) == 1
+    assert cleaned[0]["title"] == "Valid Book"
+
+
+def test_clean_data_normalizes_authors():
+    """Verifica unión de múltiples autores y valor por defecto 'Unknown' si falta."""
+    records = [
+        {"title": "Co-authored Book", "author_name": ["Neil Gaiman", "Terry Pratchett"]},
+        {"title": "Anonymous Book"},
+        {"title": "Empty Author List", "author_name": []},
+    ]
+    cleaned = clean_data(records)
+    assert cleaned[0]["author"] == "Neil Gaiman, Terry Pratchett"
+    assert cleaned[1]["author"] == "Unknown"
+    assert cleaned[2]["author"] == "Unknown"
+
+
+def test_clean_data_coerces_and_validates_year():
+    """Verifica conversión de año en texto a entero y manejo de años inválidos o negativos."""
+    records = [
+        {"title": "String Year", "first_publish_year": "1984"},
+        {"title": "Invalid Year", "first_publish_year": "Unknown"},
+        {"title": "Negative Year", "first_publish_year": -150},
+        {"title": "Missing Year"},
+    ]
+    cleaned = clean_data(records)
+    assert cleaned[0]["first_publish_year"] == 1984
+    assert cleaned[1]["first_publish_year"] == 0
+    assert cleaned[2]["first_publish_year"] == 0
+    assert cleaned[3]["first_publish_year"] == 0
+
+
+def test_clean_data_normalizes_subject():
+    """Verifica que se extraiga el primer tema o se asigne 'General' si falta."""
+    records = [
+        {"title": "Book With Subjects", "subject": ["Science Fiction", "Space"]},
+        {"title": "Book Without Subject"},
+    ]
+    cleaned = clean_data(records)
+    assert cleaned[0]["subject"] == "Science Fiction"
+    assert cleaned[1]["subject"] == "General"
+
+
+def test_clean_data_empty_input():
+    """Verifica que una entrada vacía o nula devuelva una lista vacía sin fallar."""
+    assert clean_data([]) == []
+    assert clean_data(None) == []
